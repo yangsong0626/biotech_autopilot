@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mpro 项目驾驶舱</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;700&family=Red+Hat+Text:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: clinical program review — the finding first, numbers right-aligned, no props
+   IDEA: a lab poster pinned outside a project room; oxford band, white panels
+   PICTURE: monthly synthesis flow chart + series-vs-TPP meters; compound card with drawn structure
+   COLOUR and TYPE: oxford blue #0b1f4b band, white panels, magenta #e0115f for results; Red Hat Display/Text
+   LAYOUT: title band with tabs, then panels in a 1240px column, stacks under 600px */
+:root{color-scheme:light dark;--bg:light-dark(#f3f5fa,#070f26);--panel:light-dark(#fff,#0f1d42);--ink:light-dark(#0c1630,#e8ecf6);--mute:light-dark(#5b6684,#9aa6c4);--line:light-dark(#dfe4ef,#22325e);--band:#0b1f4b;--acc:#e0115f;--blue:light-dark(#2f5bd3,#7b9cff);--soft:light-dark(#e8edf9,#16285a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;line-height:1.1;margin:0;text-wrap:balance}
+h1{font-size:clamp(28px,4vw,44px);font-weight:700}h2{font-size:22px;font-weight:700;margin-bottom:12px}
+.top{background:var(--band);color:#fff;padding:22px max(5vw,16px) 0}
+.top .k{color:#aeb9d8;font-size:14px}
+nav{display:flex;gap:4px;margin-top:18px;overflow-x:auto}
+nav a{flex:none;color:#cfd7ee;text-decoration:none;padding:12px 16px;border-radius:10px 10px 0 0;font-weight:600;font-size:15px}
+nav a.on{background:var(--bg);color:var(--ink)}
+main{max-width:1240px;margin:0 auto;padding:24px max(4vw,16px) 64px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:clamp(16px,2.4vw,26px);margin-bottom:18px}
+.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin:18px 0}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.kpi b{display:block;font:700 clamp(22px,3vw,32px)/1.1 "Red Hat Display",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.kpi span{color:var(--mute);font-size:14px}
+.note{color:var(--mute);font-size:14px;margin:8px 0 0}
+.res{color:var(--acc);font-weight:700}
+table{width:100%;border-collapse:collapse;font-size:14.5px}
+th{text-align:left;color:var(--mute);font-weight:600;border-bottom:1px solid var(--line);padding:8px 10px}
+td{border-bottom:1px solid var(--line);padding:8px 10px;vertical-align:top}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.click{cursor:pointer}tr.click:hover td{background:var(--soft)}
+.fig{position:relative;min-height:300px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.legend{display:flex;gap:16px;font-size:14px;color:var(--mute);margin-top:8px}.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.meter{display:flex;align-items:center;gap:10px}.meter .bar{flex:1;height:10px;background:var(--soft);border-radius:6px;overflow:hidden}.meter .bar i{display:block;height:100%;background:var(--blue)}
+.grid2{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:18px}
+.mol{background:#fff;border-radius:12px;border:1px solid var(--line);aspect-ratio:4/3;display:grid;place-items:center;overflow:hidden}
+.mol svg{width:100%;height:100%}
+code{overflow-wrap:anywhere;font-size:13px;color:var(--mute)}
+input[type=search],select{width:100%;font:16px "Red Hat Text",system-ui,sans-serif;padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);min-height:46px}
+input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chip{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;padding:8px 14px;font:500 14px "Red Hat Text",system-ui,sans-serif;cursor:pointer;min-height:40px}
+.tag{display:inline-block;background:var(--soft);border-radius:6px;padding:1px 8px;font-size:13px;margin:0 4px 4px 0}
+.rat{white-space:pre-wrap;background:var(--soft);border-radius:10px;padding:12px 14px;font-size:15px}
+input[type=range]{width:100%;accent-color:var(--acc);height:44px}
+.scroll{overflow-x:auto}.hide{display:none}
+.st{display:inline-block;border-radius:6px;padding:1px 8px;font-size:13px;font-weight:600;white-space:nowrap}
+.st-Lead{background:var(--acc);color:#fff}.st-Backup{background:var(--band);color:#fff}.st-wait{background:light-dark(#fff1c2,#4a3a05);color:light-dark(#6b4e00,#ffd970)}
+.todo{font-size:13.5px;color:var(--mute);line-height:1.5}.todo b{color:var(--ink);font-weight:600}
+.ax{display:inline-block;background:var(--soft);border-radius:6px;padding:2px 9px;font-size:13px;font-weight:600}
+ol.dir{margin:0;padding-left:22px}ol.dir li{margin-bottom:12px}
+ol.dir .why{color:var(--mute)}ol.dir .why b{color:var(--ink)}
+ol.dir .act{display:block;font-size:14px;margin-top:3px}
+ol.dir .act::before{content:'→ ';color:var(--acc);font-weight:700}
+button.go{background:var(--band);color:#fff;border:0;border-radius:9px;padding:10px 16px;font:600 14px "Red Hat Text",system-ui,sans-serif;cursor:pointer;min-height:44px}
+button.go.sm{padding:7px 13px;min-height:36px;font-size:13px}
+button.go.alt{background:var(--acc)}
+button.go[disabled]{background:var(--soft);color:var(--mute);cursor:default}
+.task{border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:10px}
+.task.closed{background:var(--soft)}
+.task .hd{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:6px}
+.task .cid{font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.task .why{font-size:14px;color:var(--mute)}.task .why b{color:var(--ink)}
+.task .act{font-size:14px;margin-top:3px}.task .act::before{content:'→ ';color:var(--acc);font-weight:700}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:11px}
+.row input{width:auto;flex:1 1 170px;min-height:42px;padding:8px 12px;font-size:16px}
+.teamhd{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:0 0 12px}.teamhd h2{margin:0}
+.cnt{background:var(--acc);color:#fff;border-radius:999px;padding:1px 10px;font-size:13px;font-weight:700}
+.cnt.zero{background:var(--soft);color:var(--mute)}
+.sm{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}.sm .fig{min-height:190px}.sm h3{font-size:15px;margin:0 0 4px}
+.fig.big{min-height:380px}.fig svg circle.lead{cursor:pointer}
+@media(max-width:820px){.sm{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.loading{padding:60px 0;text-align:center;color:var(--mute)}
+@media(max-width:820px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.grid2{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:no-preference){.view{animation:f .25s ease}@keyframes f{from{opacity:0;transform:translateY(4px)}}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="top">
+  <div class="k">COVID Moonshot · SARS-CoV-2 Mpro 抑制剂项目 · 4 个源系统整合后的 PL 视图</div>
+  <h1 id="headline">Mpro 项目驾驶舱</h1>
+  <nav id="nav">
+    <a href="#overview">项目总览</a><a href="#progress">SAR 进展</a><a href="#tasks">任务队列</a><a href="#compound">化合物 360</a><a href="#tracker">进度追踪</a><a href="#quality">数据整合与质量</a>
+  </nav>
+</header>
+<main>
+  <div id="load" class="loading">正在载入数据…</div>
+  <section id="v-overview" class="view hide"></section>
+  <section id="v-progress" class="view hide"></section>
+  <section id="v-tasks" class="view hide"></section>
+  <section id="v-compound" class="view hide"></section>
+  <section id="v-tracker" class="view hide"></section>
+  <section id="v-quality" class="view hide"></section>
+  <p class="note">数据来自 COVID Moonshot 开源项目（MIT 许可），按设计登记、CRO 下单、CRO 到货、实验数据拆成 4 个系统，再按 RDKit 标准化的母体 InChIKey 重新对齐。网页版收录有下单、到货或实验记录的化合物；TPP 是 demo 用的假设标准。</p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/smiles-drawer@2.1.7/dist/smiles-drawer.min.js"></script>
+<script>
+{
+const TPP=[["Mpro IC50 ≤ 0.1 µM","mpro","max",0.1],["抗病毒 EC50 ≤ 1 µM","av","max",1],["细胞毒 CC50 ≥ 20 µM","cc","min",20]];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nf=n=>Number(n).toLocaleString('en-US');
+const g3=v=>v==null?'—':String(+(+v).toPrecision(3));
+const $=id=>document.getElementById(id);
+let D,C,byId,alias,best;
+const day=s=>new Date(s+'T00:00:00');
+
+// Prioritized optimization directions for one compound.
+// Each rule states what is wrong, the evidence for it, and what to do about it.
+// p = urgency (1 = most limiting). Rules fire only when the data supports them;
+// a missing measurement becomes a data-gap item rather than a silent pass.
+function optimDirections(c,b){
+  const out=[],add=(p,ax,why,act,kind)=>out.push({p,ax,why,act,kind:kind||'opt'});
+  const r=v=>Math.round(v), n=v=>g3(v);
+
+  // 1. Selectivity — a covalent Mpro inhibitor that also hits trypsin is not a drug
+  if(b.sel!=null&&b.sel<100)
+    add(1,'选择性',`胰蛋白酶反筛只差 <b>${r(b.sel)}×</b>（trypsin IC50 ${n(b.tryp)} µM）`,
+      c.wh==='氯乙酰胺'?'弹头太活泼，换成腈或可逆弹头，再补 P1 口袋的专一性接触':'降低弹头反应性，或在 P1/P2 口袋增加专一性相互作用');
+  else if(b.sel==null&&c.wh&&c.wh!=='腈')
+    add(2,'选择性',`${esc(c.wh)}弹头，<b>还没做</b>胰蛋白酶反筛`,'补反筛；共价弹头的脱靶风险要在推进前确认','gap');
+  if(c.wh==='氯乙酰胺'&&b.sel!=null&&b.sel>=100)
+    add(4,'弹头','氯乙酰胺弹头，<b>GSH 稳定性存疑</b>','即使选择性过关，也建议换腈弹头做平行类似物');
+
+  // 2. Safety window — cytotoxicity relative to antiviral potency
+  if(b.si!=null&&b.si<10)
+    add(1,'安全窗',`${esc(b.siPair.L)} 细胞里 CC50/EC50 只有 <b>${r(b.si)}×</b>`,'同细胞系配对算的；先确认细胞毒是不是化合物本身，窗口 <10× 不能推体内');
+  else if(b.si==null&&b.av!=null&&b.cc!=null)
+    add(4,'安全窗','抗病毒和细胞毒<b>不在同一个细胞系</b>做的，算不出可靠安全窗','在同一个细胞系里补一组配对数据');
+  else if(b.av!=null&&b.cc==null)
+    add(3,'安全窗','有抗病毒数据，<b>缺细胞毒</b>，算不出安全窗','补 CC50，和抗病毒同批同细胞做','gap');
+
+  if(b.cc!=null&&b.cc<20)
+    add(2,'细胞毒',`最差细胞系 CC50 只有 <b>${n(b.cc)} µM</b>，未到 TPP 的 20 µM`,'先确认是化合物本身还是弹头反应性引起；多个细胞系不一致时以最差的为准');
+
+  // 3. Enzyme-to-cell drop — permeability or efflux
+  if(b.shift!=null&&b.shift>30)
+    add(1,'渗透性',`细胞活性掉 <b>${r(b.shift)}×</b>（酶 ${n(b.mpro)} → 细胞 ${n(b.av)} µM）`,'先做 Caco-2/MDCK 看是渗透性还是外排；必要时降 TPSA、减氢键供体或做前药');
+  else if(b.shift!=null&&b.shift>10)
+    add(3,'渗透性',`细胞活性掉 <b>${r(b.shift)}×</b>，略高于常见的 10×`,'做一次渗透性测定确认，暂不用改结构');
+
+  // 4. Potency still short of target
+  if(b.av!=null&&b.av>1)
+    add(2,'细胞活性',`抗病毒 EC50 <b>${n(b.av)} µM</b>，未到 1 µM`,'酶活已够，重点补渗透性而不是继续堆酶活');
+  if(b.av==null&&b.flags[0])
+    add(2,'细胞活性','Mpro 已达标，<b>还没进细胞</b>','送抗病毒测试，这是判断它值不值得推的关键一步','gap');
+
+  // 5. Metabolic / clearance risk from lipophilicity
+  if(c.lp>4.5)
+    add(2,'代谢稳定性',`cLogP <b>${c.lp}</b>，清除率和溶解度都有风险`,'往极性方向走：芳环换杂环、加小极性取代基，目标 cLogP < 4');
+  else if(c.lp>4)
+    add(4,'代谢稳定性',`cLogP <b>${c.lp}</b>，略高于 4`,'补微粒体稳定性，确认是不是真问题再改结构');
+
+  // 6. Molecular size and ligand efficiency
+  if(c.mw>550)
+    add(2,'分子量',`MW <b>${r(c.mw)}</b>，已超出口服空间`,'找可以砍掉的片段；优先删对活性贡献小的侧链');
+  else if(c.mw>500)
+    add(4,'分子量',`MW <b>${r(c.mw)}</b>，贴着 500 的线`,'后续优化尽量不再加重，用等排体替换而不是延长');
+  if(b.le!=null&&b.le<0.25)
+    add(3,'配体效率',`LE <b>${b.le.toFixed(2)}</b>，${c.ha} 个重原子只换来 pIC50 ${b.pic.toFixed(1)}`,'回头看哪段侧链没带来活性，砍掉再优化');
+  if(b.lipe!=null&&b.lipe<3.5)
+    add(3,'配体效率',`LipE <b>${b.lipe.toFixed(1)}</b>，活性主要靠脂溶性堆出来`,'提活性的同时不要涨 cLogP：加极性接触而不是疏水体积');
+
+  // 7. Computed permeability red flags
+  if(c.ts>140)
+    add(4,'理化性质',`TPSA <b>${c.ts}</b>，超过口服常用的 140`,'减少氢键供体 / 受体，或把极性基团藏进分子内氢键');
+  if(c.rb!=null&&c.rb>10)
+    add(5,'理化性质',`可旋转键 <b>${c.rb}</b> 条，构象熵代价大`,'用环把柔性链锁住，通常能同时提活性和渗透性');
+
+  // 8. Confirmation gaps
+  if(b.ortho==null&&b.flags[0])
+    add(9,'正交确认','只有荧光法一个酶活结果','用 RapidFire MS 正交确认，排除荧光干扰','gap');
+
+  out.sort((x,y)=>x.p-y.p);
+  return out;
+}
+
+function computeBest(c){
+  const b={},cell={};
+  const line=a=>(a.match(/^(?:AntiviralCellular|Cytotoxicity)_([A-Za-z0-9]+)/)||[])[1];
+  for(const [a,e,q,v] of c.m){
+    if(v!=null&&(q==='='||q==='<'||q==='>')){const L=line(a);
+      if(L){const o=cell[L]??={};
+        if(e==='CC50') o.cc=Math.min(o.cc??1e9,v);
+        else if(a.startsWith('AntiviralCellular')&&q!=='>') o.ec=Math.min(o.ec??1e9,v);}}
+    if(v==null) continue;
+    if(a==='Mpro fluorescence'&&(q==='='||q==='<')) b.mpro=Math.min(b.mpro??1e9,v);
+    else if(a==='Mpro RapidFire MS'&&(q==='='||q==='<')) b.ortho=Math.min(b.ortho??1e9,v);
+    else if(a==='Trypsin counter-screen') b.tryp=Math.max(b.tryp??0,v);
+    else if(a.startsWith('AntiviralCellular')&&(q==='='||q==='<')) b.av=Math.min(b.av??1e9,v);
+    if(e==='CC50') b.cc=Math.min(b.cc??1e9,v);  // worst case across cell lines
+  }
+  b.flags=TPP.map(([,k,kind,t])=>b[k]==null?null:(kind==='max'?b[k]<=t:b[k]>=t));
+  b.ok=b.flags.filter(x=>x).length;
+  const sd=c.ev.filter(e=>e[1]==='s').map(e=>e[0]).sort()[0], od=c.ev.filter(e=>e[1]==='o').map(e=>e[0]).sort()[0];
+  b.md=sd||od||null;
+  b.pic=b.mpro!=null?6-Math.log10(b.mpro):null;
+  b.lipe=b.pic!=null?b.pic-c.lp:null;
+  b.shift=(b.mpro!=null&&b.av!=null)?b.av/b.mpro:null;
+  b.st=b.ok===3?'Lead':(b.flags[0]&&b.av==null)?'待测抗病毒':(b.flags[0]&&b.av<=5)?'Backup':null;
+  b.le=(b.pic!=null&&c.ha)?1.37*b.pic/c.ha:null;
+  b.sel=(b.tryp!=null&&b.mpro)?b.tryp/b.mpro:null;
+  const pairs=Object.entries(cell).filter(([,o])=>o.cc!=null&&o.ec).map(([L,o])=>({L,si:o.cc/o.ec}));
+  pairs.sort((x,y)=>x.si-y.si);
+  b.siPair=pairs[0]||null;                       // same cell line for both readings
+  b.si=b.siPair?b.siPair.si:null;
+  b.siCross=(b.cc!=null&&b.av)?b.cc/b.av:null;   // only shown when no matched pair exists
+  b.issues=b.st?optimDirections(c,b):[];
+  const opt=b.issues.filter(x=>x.kind==='opt'),gap=b.issues.filter(x=>x.kind==='gap');
+  const blocking=gap.filter(x=>x.p<=5);  // a missing cell assay blocks progression; a missing orthogonal read-out does not
+  b.primary=opt[0]||blocking[0]||(b.st?{ax:'推进 PK',why:'三项 TPP 全达标，没有触发任何风险规则',
+    act:'安排体内 PK / 小鼠药代，确认暴露量够不够',kind:'opt'}:null);
+  b.axis=opt.length?opt[0].ax:(blocking.length?'补数据':(b.st?'推进 PK':null));
+  b.todo=[...opt,...gap].slice(0,2).map(x=>`<b>${x.ax}</b>　${x.why}`);
+  if(b.st&&!opt.length&&!blocking.length) b.todo=['<b>各项平衡</b>　可以推进体内 PK'+(gap.length?'，另建议做一次正交确认':'')];
+  return b;
+}
+
+function overview(){
+  const k=D.meta.kpi;
+  const ser={};for(const [s,n] of D.meta.series) ser[s]={s,n,made:0,mpro:null,av:null,hit:0,all:0};
+  for(const c of C){
+    const s=ser[c.se||'(未归类)'];if(!s) continue;
+    if(c.ev.some(e=>e[1]==='s')) s.made++;
+    const b=best.get(c.i);
+    if(b.mpro!=null) s.mpro=Math.min(s.mpro??1e9,b.mpro);
+    if(b.av!=null) s.av=Math.min(s.av??1e9,b.av);
+    if(b.flags[0]) s.hit++; if(b.ok===3) s.all++;
+  }
+  const rows=Object.values(ser).sort((a,b)=>b.made-a.made);
+  const totalAll=rows.reduce((t,r)=>t+r.all,0), lead=rows.reduce((a,b)=>b.all>a.all?b:a);
+  $('headline').textContent=`${totalAll} 个化合物三项 TPP 全达标，${lead.all} 个来自 ${lead.s}`;
+  const maxMade=Math.max(...rows.map(r=>r.made));
+  const rank={Lead:0,Backup:1,'待测抗病毒':2};
+  const cand=C.filter(c=>best.get(c.i).st).sort((a,b)=>{const x=best.get(a.i),y=best.get(b.i);return rank[x.st]-rank[y.st]||(y.lipe??-9)-(x.lipe??-9)});
+  const cnt=st=>cand.filter(c=>best.get(c.i).st===st).length;
+  $('v-overview').innerHTML=`
+  <div class="kpis">${[["设计提交",k.designs],["独立化合物",k.compounds],["已下单合成",k.ordered],["已到货",k.received],["有活性数据",k.assayed]].map(([l,v])=>`<div class="kpi"><b>${nf(v)}</b><span>${l}</span></div>`).join('')}</div>
+  <p class="note" style="margin-top:-6px">${nf(k.designs-k.compounds)} 个设计提交其实是别人已经提过的同一个分子。</p>
+  <div class="panel"><h2>每月合成通量</h2><div class="fig" id="flow"><svg></svg></div>
+    <div class="legend"><span><i style="background:var(--band)"></i>下单（化合物数）</span><span><i style="background:var(--acc)"></i>到货</span></div></div>
+  <div class="panel"><h2>系列 vs TPP</h2><div class="scroll"><table class="stack"><thead><tr><th>系列</th><th class="n">设计数</th><th>已合成</th><th class="n">最佳 Mpro IC50 (µM)</th><th class="n">最佳抗病毒 EC50 (µM)</th><th class="n">达到 Mpro 标准</th><th class="n">Lead 数</th></tr></thead><tbody>
+  ${rows.map(r=>`<tr><td>${esc(r.s)}</td><td class="n">${nf(r.n)}</td><td><div class="meter"><span class="n" style="width:3.2em;text-align:right">${nf(r.made)}</span><div class="bar"><i style="width:${(r.made/maxMade*100).toFixed(1)}%"></i></div></div></td><td class="n">${g3(r.mpro)}</td><td class="n">${g3(r.av)}</td><td class="n">${r.hit}</td><td class="n ${r.all?'res':''}">${r.all}</td></tr>`).join('')}
+  </tbody></table></div><p class="note">TPP（demo 用）：${TPP.map(t=>t[0]).join('；')}</p></div>
+  <div class="panel" id="leads"><h2>需要重点优化的化合物</h2>
+  <p class="note" style="margin:-4px 0 12px"><span class="st st-Lead">Lead</span> 三项 TPP 全达标 · ${cnt('Lead')} 个　<span class="st st-Backup">Backup</span> Mpro 达标、抗病毒 ≤ 5 µM · ${cnt('Backup')} 个　<span class="st st-wait">待测抗病毒</span> Mpro 达标但还没测细胞 · ${cnt('待测抗病毒')} 个</p>
+  <div class="chips" style="margin:0 0 12px">${['全部','Lead','Backup','待测抗病毒'].map((x,j)=>`<button class="chip lf" data-f="${x}" ${j?'':'style="border-color:var(--acc)"'}>${x}</button>`).join('')}
+    <button class="go sm" id="bulk">把当前筛选的首要方向全部派发</button></div>
+  <div class="scroll"><table class="stack"><thead><tr><th>设计 ID</th><th>状态</th><th>系列</th><th class="n">Mpro IC50</th><th class="n">抗病毒 EC50</th><th class="n">细胞掉落</th><th class="n">LipE</th><th>优化方向</th><th>下一步 / 问题</th><th>派发</th></tr></thead><tbody id="leadrows"></tbody></table></div>
+  <p class="note">按状态再按 LipE 排序，点任一行看化合物 360 的完整优化清单。“优化方向”是当前最卡的那一项，由 15 条规则按紧急度排出来（单位 µM；LipE = pIC50 − cLogP；LE = 1.37 × pIC50 / 重原子数）。</p></div>`;
+  const stc={Lead:'st-Lead',Backup:'st-Backup','待测抗病毒':'st-wait'};
+  const fill=f=>{$('leadrows').innerHTML=cand.filter(c=>f==='全部'||best.get(c.i).st===f).slice(0,40).map(c=>{const b=best.get(c.i);
+    return `<tr class="click" data-i="${c.i}"><td style="white-space:nowrap">${esc(c.ds[0]||c.al[0]?.[1])}</td><td><span class="st ${stc[b.st]}">${b.st}</span></td><td>${esc(c.se||'—')}</td><td class="n">${g3(b.mpro)}</td><td class="n">${g3(b.av)}</td><td class="n">${b.shift==null?'—':Math.round(b.shift)+'×'}</td><td class="n">${b.lipe==null?'—':b.lipe.toFixed(1)}</td><td style="white-space:nowrap">${b.axis?`<span class="ax">${esc(b.axis)}</span>`:'—'}</td><td class="todo">${b.todo.join('<br>')}</td><td>${b.primary?`<button class="go sm dp" data-i="${c.i}">派给 ${esc(teamOf(b.primary.ax))}</button>`:'—'}</td></tr>`}).join('');
+    $('leadrows').querySelectorAll('.dp').forEach(btn=>btn.onclick=()=>{const b=best.get(+btn.dataset.i);
+      dispatch(+btn.dataset.i,b.primary);refresh();location.hash='tasks'})};
+  fill('全部');
+  let curF='全部';
+  $('bulk').onclick=()=>{const list=cand.filter(c=>curF==='全部'||best.get(c.i).st===curF).slice(0,40);
+    for(const c of list){const b=best.get(c.i);if(b.primary) dispatch(c.i,b.primary)}
+    refresh();location.hash='tasks'};
+  $('v-overview').querySelectorAll('.lf').forEach(btn=>btn.onclick=()=>{$('v-overview').querySelectorAll('.lf').forEach(x=>x.style.borderColor='');btn.style.borderColor='var(--acc)';curF=btn.dataset.f;fill(curF)});
+  drawFlow();
+}
+
+function drawFlow(){
+  const box=$('flow');if(!box) return;const s=box.querySelector('svg');
+  const o={},sh={};
+  for(const c of C){const os=new Set(),ss=new Set();for(const [d,t] of c.ev){const m=d.slice(0,7);(t==='o'?os:ss).add(m)}os.forEach(m=>o[m]=(o[m]||0)+1);ss.forEach(m=>sh[m]=(sh[m]||0)+1)}
+  const months=[...new Set([...Object.keys(o),...Object.keys(sh)])].sort();
+  const draw=()=>{const W=s.clientWidth,H=s.clientHeight,pl=40,pb=30,pt=10;if(W<60||H<80) return;
+    const mx=Math.max(...months.map(m=>Math.max(o[m]||0,sh[m]||0)));const step=(W-pl)/months.length,bw=Math.max(2,step*0.36);
+    const y=v=>pt+(H-pt-pb)*(1-v/mx);let h='';
+    for(const t of [0,mx/2,mx].map(Math.round)) h+=`<line x1="${pl}" x2="${W}" y1="${y(t)}" y2="${y(t)}" stroke="var(--line)"/><text x="${pl-6}" y="${y(t)+4}" text-anchor="end" font-size="12" fill="var(--mute)">${t}</text>`;
+    months.forEach((m,i)=>{const x=pl+i*step+step*0.12;
+      h+=`<rect x="${x}" y="${y(o[m]||0)}" width="${bw}" height="${H-pb-y(o[m]||0)}" fill="var(--band)" rx="2"><title>${m} 下单 ${o[m]||0}</title></rect>`;
+      h+=`<rect x="${x+bw}" y="${y(sh[m]||0)}" width="${bw}" height="${H-pb-y(sh[m]||0)}" fill="var(--acc)" rx="2"><title>${m} 到货 ${sh[m]||0}</title></rect>`;
+      const every=W<520?6:3;if(i%every===0) h+=`<text x="${x+bw}" y="${H-10}" text-anchor="middle" font-size="12" fill="var(--mute)">${W<520?m.slice(2):m}</text>`});
+    s.innerHTML=h};
+  const ro=new ResizeObserver(draw);ro.observe(s);
+}
+
+const SCOL={'3-aminopyridine-like':'#2f5bd3','Ugi':'#f29d0b','quinolones':'#0e9aa7','piperazine-chloroacetamide':'#8a5cf6'};
+const scol=s=>SCOL[s]||'#9aa6c4';
+function timeAxis(x0,x1,W,pl,pr){const xs=d=>pl+(W-pl-pr)*(d-x0)/(x1-x0);const ticks=[];const d=new Date(x0);d.setDate(1);d.setMonth(Math.floor(d.getMonth()/3)*3+3);
+  while(d<=x1){ticks.push(new Date(d));d.setMonth(d.getMonth()+3)}return {xs,ticks}}
+function scatter(box,pts,o){
+  const s=box.querySelector('svg');
+  const draw=()=>{const W=s.clientWidth,H=s.clientHeight;if(W<60||H<80) return;
+    const pl=44,pr=W<520?12:120,pt=14,pb=30;
+    const x0=Math.min(...pts.map(p=>p.x)),x1=Math.max(...pts.map(p=>p.x));
+    const ys=pts.map(p=>p.y),y0=Math.floor(Math.min(...ys,o.thr??99)),y1=Math.ceil(Math.max(...ys,o.thr??-99));
+    const {xs,ticks}=timeAxis(x0,x1,W,pl,pr);const yv=v=>pt+(H-pt-pb)*(1-(v-y0)/(y1-y0));
+    let h='';
+    for(let v=y0;v<=y1;v++) h+=`<line x1="${pl}" x2="${W-pr}" y1="${yv(v)}" y2="${yv(v)}" stroke="var(--line)"/><text x="${pl-6}" y="${yv(v)+4}" text-anchor="end" font-size="12" fill="var(--mute)">${v}</text>`;
+    ticks.forEach((t,j)=>{if(W<520&&j%2) return;h+=`<text x="${xs(t)}" y="${H-8}" text-anchor="middle" font-size="12" fill="var(--mute)">${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}</text>`});
+    if(o.thr!=null) h+=`<line x1="${pl}" x2="${W-pr}" y1="${yv(o.thr)}" y2="${yv(o.thr)}" stroke="var(--acc)" stroke-dasharray="5 4"/>${W<520?'':`<text x="${W-pr+6}" y="${yv(o.thr)+4}" font-size="12" fill="var(--acc)">${esc(o.thrLab)}</text>`}`;
+    for(const p of pts) if(!p.lead) h+=`<circle cx="${xs(p.x).toFixed(1)}" cy="${yv(p.y).toFixed(1)}" r="2.6" fill="${scol(p.s)}" fill-opacity=".45"/>`;
+    const by={},labs=[];for(const p of pts) if(SCOL[p.s]) (by[p.s]??=[]).push(p);
+    for(const [k,a] of Object.entries(by)){a.sort((u,v)=>u.x-v.x);let m=-99,d='';for(const p of a){if(p.y>m){d+=(d?`H${xs(p.x).toFixed(1)}V`:`M${xs(p.x).toFixed(1)} `)+yv(p.y).toFixed(1);m=p.y}}
+      d+=`H${xs(a[a.length-1].x).toFixed(1)}`;h+=`<path d="${d}" fill="none" stroke="${SCOL[k]}" stroke-width="2.2"/>`;
+      labs.push({y:yv(m)+4,k})}
+    if(W>=520){labs.sort((a,b)=>a.y-b.y);for(let j=1;j<labs.length;j++) labs[j].y=Math.max(labs[j].y,labs[j-1].y+15);
+      if(o.thr!=null){const ty=yv(o.thr)+4;for(const l of labs) if(Math.abs(l.y-ty)<13) l.y=ty+(l.y<ty?-14:14)}
+      for(const l of labs) h+=`<text x="${W-pr+6}" y="${l.y}" font-size="12" fill="${SCOL[l.k]}">${esc(l.k.replace('-like',''))}</text>`}
+    for(const p of pts) if(p.lead) h+=`<circle class="lead" data-i="${p.i}" cx="${xs(p.x).toFixed(1)}" cy="${yv(p.y).toFixed(1)}" r="5.5" fill="var(--acc)" stroke="#fff" stroke-width="1.5"><title>${esc(p.name)} · Lead</title></circle>`;
+    h+=`<text x="${pl}" y="10" font-size="12" fill="var(--mute)">${esc(o.ylab)}</text>`;
+    s.innerHTML=h};
+  const ro=new ResizeObserver(draw);ro.observe(s);
+  s.addEventListener('click',e=>{const c=e.target.closest('circle.lead');if(c) openCompound(+c.dataset.i)});
+}
+function multiples(box,metric,thr,good){
+  const s=box.querySelector('svg');const mon={},lead=[];
+  for(const c of C){const b=best.get(c.i);if(!b.md||b.mpro==null) continue;const v=metric(c,b);if(v==null) continue;(mon[b.md.slice(0,7)]??=[]).push(v);if(b.st==='Lead') lead.push([b.md,v,c.i])}
+  const ms=Object.keys(mon).sort().filter(m=>mon[m].length>=3);
+  const med=a=>{a=[...a].sort((x,y)=>x-y);return a[Math.floor(a.length/2)]};
+  const draw=()=>{const W=s.clientWidth,H=s.clientHeight;if(W<60||H<80) return;
+    const pl=34,pr=8,pt=8,pb=22;const vals=[...ms.map(m=>med(mon[m])),...lead.map(l=>l[1]),thr];
+    const y0=Math.min(...vals),y1=Math.max(...vals),pad=(y1-y0)*.12||1;const ya=y0-pad,yb=y1+pad;
+    const x0=day(ms[0]+'-15'),x1=day(ms[ms.length-1]+'-15');const xs=d=>pl+(W-pl-pr)*(d-x0)/(x1-x0),yv=v=>pt+(H-pt-pb)*(1-(v-ya)/(yb-ya));
+    let h=`<line x1="${pl}" x2="${W-pr}" y1="${yv(thr)}" y2="${yv(thr)}" stroke="var(--acc)" stroke-dasharray="4 4"/><text x="${pl-4}" y="${yv(thr)+4}" text-anchor="end" font-size="11" fill="var(--acc)">${thr}</text>`;
+    h+=`<path d="${ms.map((m,j)=>(j?'L':'M')+xs(day(m+'-15')).toFixed(1)+' '+yv(med(mon[m])).toFixed(1)).join('')}" fill="none" stroke="var(--band)" stroke-width="2"/>`;
+    for(const [d,v,i] of lead) h+=`<circle class="lead" data-i="${i}" cx="${xs(day(d)).toFixed(1)}" cy="${yv(v).toFixed(1)}" r="3.5" fill="var(--acc)"/>`;
+    h+=`<text x="${pl}" y="${H-6}" font-size="11" fill="var(--mute)">${ms[0]}</text><text x="${W-pr}" y="${H-6}" text-anchor="end" font-size="11" fill="var(--mute)">${ms[ms.length-1]}</text>`;
+    s.innerHTML=h};
+  const ro=new ResizeObserver(draw);ro.observe(s);
+  s.addEventListener('click',e=>{const c=e.target.closest('circle.lead');if(c) openCompound(+c.dataset.i)});
+  const last=ms.slice(-3).flatMap(m=>mon[m]),first=ms.slice(0,3).flatMap(m=>mon[m]);
+  return {first:med(first),last:med(last),good};
+}
+function progress(){
+  const mp=[],av=[];
+  for(const c of C){const b=best.get(c.i);if(!b.md) continue;const x=day(b.md),name=c.ds[0]||c.al[0]?.[1];
+    if(b.pic!=null) mp.push({x,y:b.pic,s:c.se,lead:b.st==='Lead',i:c.i,name});
+    if(b.av!=null) av.push({x,y:6-Math.log10(b.av),s:c.se,lead:b.st==='Lead',i:c.i,name})}
+  const nLead=C.filter(c=>best.get(c.i).st==='Lead').length;
+  const cross={};for(const p of mp) if(p.y>=7&&SCOL[p.s]&&(!cross[p.s]||p.x<cross[p.s])) cross[p.s]=p.x;
+  const cr=Object.entries(cross).sort((a,b)=>a[1]-b[1]);
+  const ym=d=>`${d.getFullYear()} 年 ${d.getMonth()+1} 月`;
+  const head=cr.length?`Mpro 活性随时间：${cr.map(([k,d])=>`${k.replace('-like','')} ${ym(d)}`).join('、')}先后突破 0.1 µM`:'Mpro 活性随时间';
+  $('v-progress').innerHTML=`
+  <div class="panel"><h2>${esc(head)}</h2>
+    <p class="note" style="margin:-4px 0 10px">每个点是一个化合物，横轴是到货日期，纵轴 pIC50（越高越强）。实线是各系列的历史最佳，<span class="res">●</span> 是 ${nLead} 个 Lead，点一下可以打开。</p>
+    <div class="fig big" id="sc1"><svg></svg></div>
+    <div class="legend" style="flex-wrap:wrap">${Object.entries(SCOL).map(([k,v])=>`<span><i style="background:${v}"></i>${esc(k)}</span>`).join('')}<span><i style="background:#9aa6c4"></i>其他 / 未归类</span></div></div>
+  <div class="panel"><h2>抗病毒细胞活性随时间</h2>
+    <p class="note" style="margin:-4px 0 10px">各个细胞模型里最好的 EC50，换算成 pEC50。虚线是 TPP 要求的 1 µM（pEC50 = 6）。细胞数据比酶活少得多，能看出哪些强抑制剂还没进细胞测试。</p>
+    <div class="fig big" id="sc2"><svg></svg></div></div>
+  <div class="panel"><h2>ADME 相关性质随时间</h2>
+    <p class="note" style="margin:-4px 0 12px">深色线是每月有酶活数据的化合物的中位数，<span class="res">●</span> 是 Lead，虚线是常用的经验阈值。<b>注意：</b>Moonshot 的公开数据里没有实测 ADME（溶解度、微粒体稳定性、渗透性），这里先用计算性质代替；接入公司 ADME 系统后，这几格直接换成实测值。</p>
+    <div class="sm">
+      <div><h3>cLogP（≤ 4）</h3><div class="fig" id="m1"><svg></svg></div><p class="note" id="m1t"></p></div>
+      <div><h3>LipE（≥ 5）</h3><div class="fig" id="m2"><svg></svg></div><p class="note" id="m2t"></p></div>
+      <div><h3>TPSA（≤ 140）</h3><div class="fig" id="m3"><svg></svg></div><p class="note" id="m3t"></p></div>
+      <div><h3>MW（≤ 500）</h3><div class="fig" id="m4"><svg></svg></div><p class="note" id="m4t"></p></div>
+    </div></div>`;
+  scatter($('sc1'),mp,{thr:7,thrLab:'TPP 0.1 µM',ylab:'pIC50 (Mpro)'});
+  scatter($('sc2'),av,{thr:6,thrLab:'TPP 1 µM',ylab:'pEC50（抗病毒）'});
+  const tr=(id,r,unit)=>{$(id).textContent=`中位数从 ${r.first.toFixed(1)} 变到 ${r.last.toFixed(1)}${unit}`};
+  tr('m1t',multiples($('m1'),c=>c.lp,4),'');
+  tr('m2t',multiples($('m2'),(c,b)=>b.lipe,5),'');
+  tr('m3t',multiples($('m3'),c=>c.ts,140),'');
+  tr('m4t',multiples($('m4'),c=>c.mw,500),'');
+}
+function openCompound(i){try{const c=byId.get(i);sessionStorage.setItem('cq',c.ds[0]||c.al[0]?.[1])}catch(_){}
+  if(built.compound) showCompound(i);location.hash='compound';scrollTo({top:0})}
+
+function compoundView(){
+  $('v-compound').innerHTML=`<div class="panel"><h2>化合物 360</h2>
+  <label for="q" class="note" style="display:block;margin:0 0 8px">输入任意系统里的名字：设计 ID、旧格式 ID、CDD 编号（CVD-…）、供应商编号（Z…）</label>
+  <input id="q" type="search" placeholder="例如 MAT-POS-e194df51-1" autocomplete="off">
+  <div class="chips">${['MAT-POS-e194df51-1','CVD-0002707','Z5129808241','EDJ-MED-e4b030d8-11'].map(x=>`<button class="chip" data-q="${x}">${x}</button>`).join('')}</div>
+  <p id="qmsg" class="note"></p></div><div id="card"></div>`;
+  const go=v=>{v=v.trim();const i=alias.get(v)??alias.get(v.toUpperCase());
+    if(i==null){$('qmsg').textContent=v?`没找到“${v}”。网页版只收录有下单、到货或实验记录的化合物。`:'';return}
+    $('qmsg').textContent='';showCompound(i)};
+  $('q').addEventListener('change',e=>go(e.target.value));
+  $('q').addEventListener('keydown',e=>{if(e.key==='Enter')go(e.target.value)});
+  $('v-compound').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{$('q').value=b.dataset.q;go(b.dataset.q)});
+  go(sessionStorageGet()||'MAT-POS-e194df51-1');
+}
+function sessionStorageGet(){try{return sessionStorage.getItem('cq')}catch(e){return null}}
+
+function showCompound(i){
+  const c=byId.get(i),b=best.get(i);if(!c) return;
+  try{sessionStorage.setItem('cq',c.ds[0]||c.al[0]?.[1]||'')}catch(e){}
+  if($('q')) $('q').value=c.ds[0]||c.al[0]?.[1]||'';
+  const evName={o:'下单',s:'到货'};
+  $('card').innerHTML=`
+  <div class="grid2"><div class="panel"><div class="mol"><svg id="molsvg" data-smiles="${esc(c.smi)}"></svg></div>
+    <p style="margin:12px 0 4px"><code>${esc(c.smi)}</code></p>
+    <p class="note">MW ${c.mw} · cLogP ${c.lp} · TPSA ${c.ts} · LipE ${b.lipe==null?'—':b.lipe.toFixed(1)} · 系列：${esc(c.se||'未归类')}</p>
+    ${b.st?`<p style="margin:8px 0 0"><span class="st ${b.st==='Lead'?'st-Lead':b.st==='Backup'?'st-Backup':'st-wait'}">${b.st}</span>${b.axis?` <span class="ax">${esc(b.axis)}</span>`:''}</p>`:''}
+    <p style="margin:12px 0 0">${TPP.map((t,j)=>`<span class="tag" style="${b.flags[j]?'background:var(--acc);color:#fff':''}">${b.flags[j]==null?'—':b.flags[j]?'✓':'✗'} ${esc(t[0])}</span>`).join('')}</p></div>
+  <div class="panel"><h2>它在各系统里的 ${c.al.length} 个名字</h2><table class="stack"><thead><tr><th>类型</th><th>名字</th><th>来源系统</th></tr></thead><tbody>
+    ${c.al.map(a=>`<tr><td>${esc(a[0])}</td><td>${esc(a[1])}</td><td>${esc(a[2])}</td></tr>`).join('')}</tbody></table></div></div>
+  ${b.st?`<div class="panel"><h2>优化方向（按紧急度排序）</h2>
+  <p class="note" style="margin:-4px 0 14px">规则引擎根据这个化合物自己的数据生成，只列出数据支持的条目；没测过的项目会单独作为数据缺口列出来，而不是当成通过。</p>
+  ${(()=>{const o=b.issues.filter(x=>x.kind==='opt'),gp=b.issues.filter(x=>x.kind==='gap');
+    const li=a=>`<ol class="dir">${a.map(x=>`<li><span class="ax">${esc(x.ax)}</span> <span class="why">${x.why}</span><span class="act">${esc(x.act)}</span>
+      <div class="row">${TASKS.some(t=>t.cid===c.i&&t.ax===x.ax&&t.status==='open')?'<button class="go sm" disabled>已派给 '+esc(teamOf(x.ax))+'</button>':`<button class="go sm dp1" data-ax="${esc(x.ax)}">派给 ${esc(teamOf(x.ax))}</button>`}</div></li>`).join('')}</ol>`;
+    const o2=o.length?o:(b.primary&&b.primary.ax==='推进 PK'?[b.primary]:[]);
+    return (o2.length?li(o2):'<p>结构上没有触发风险规则。</p>')+(gp.length?`<h3 style="font-size:15px;margin:16px 0 8px">还缺的数据</h3>${li(gp)}`:'')})()}
+  <div class="scroll" style="margin-top:14px"><table class="stack"><thead><tr><th class="n">Mpro IC50</th><th class="n">抗病毒 EC50</th><th class="n">细胞掉落</th><th class="n">胰蛋白酶选择性</th><th class="n">安全窗 CC50/EC50</th><th class="n">LE</th><th class="n">LipE</th><th>弹头</th></tr></thead><tbody><tr>
+    <td class="n">${g3(b.mpro)}</td><td class="n">${g3(b.av)}</td><td class="n">${b.shift==null?'—':Math.round(b.shift)+'×'}</td>
+    <td class="n">${b.sel==null?'未测':Math.round(b.sel)+'×'}</td><td class="n">${b.si!=null?Math.round(b.si)+'×（'+esc(b.siPair.L)+'）':(b.siCross!=null?'未配对':'—')}</td>
+    <td class="n">${b.le==null?'—':b.le.toFixed(2)}</td><td class="n">${b.lipe==null?'—':b.lipe.toFixed(1)}</td><td>${esc(c.wh||'无')}</td>
+  </tr></tbody></table></div></div>`:''}
+  <div class="panel"><h2>设计假设</h2>${c.ds.length?`<p class="note" style="margin:0 0 10px">${c.ds.map(esc).join('、')} · 设计者：${esc(c.cr||'匿名')}</p>
+    <div class="rat">${esc(c.ra||'（没有写设计理由）')}</div>${c.ins.length?`<p class="note">灵感来源：${c.ins.map(x=>`<button class="chip" data-q="${esc(x)}" style="margin:6px 6px 0 0">${esc(x)}</button>`).join('')}</p>`:''}`
+    :'<p class="note">没有设计记录——这个分子是直接下单或测试的（比如参比化合物），没人知道当初为什么做它。</p>'}</div>
+  <div class="panel"><h2>时间线</h2>${c.ev.length?`<table class="stack"><thead><tr><th>日期</th><th>事件</th><th>供应商</th><th>送往</th><th class="n">纯度</th></tr></thead><tbody>
+    ${c.ev.map(e=>`<tr><td class="n" style="text-align:left">${esc(e[0])}</td><td>${evName[e[1]]}</td><td>${esc(e[2])}</td><td>${esc(e[3]||'')}</td><td class="n">${e[4]==null?'':e[4]+'%'}</td></tr>`).join('')}</tbody></table>`:'<p class="note">还没有合成记录。</p>'}</div>
+  <div class="panel"><h2>实验数据</h2>${c.m.length?`<div class="scroll"><table class="stack"><thead><tr><th>Assay</th><th>终点</th><th class="n">结果 (µM)</th><th>源系统原文</th><th>来源</th></tr></thead><tbody>
+    ${c.m.map(m=>`<tr><td>${esc(m[0])}</td><td>${esc(m[1])}</td><td class="n">${m[3]==null?'n.c.':(m[2]==='='?'':esc(m[2]))+g3(m[3])}</td><td>${esc(m[4])}</td><td>${esc(m[6])}</td></tr>`).join('')}</tbody></table></div>
+    <p class="note">“结果”是统一了单位和限定符之后的值，“原文”是源系统里的写法。比如 99 其实代表“无活性”，被转成了 &gt;99。</p>`:'<p class="note">还没有实验数据。</p>'}</div>`;
+  $('card').querySelectorAll('.dp1').forEach(btn=>btn.onclick=()=>{
+    const iss=b.issues.find(x=>x.ax===btn.dataset.ax);if(iss){dispatch(c.i,iss);refresh();location.hash='tasks'}});
+  $('card').querySelectorAll('.chip').forEach(btn=>btn.onclick=()=>{const j=alias.get(btn.dataset.q);if(j!=null){showCompound(j);scrollTo({top:0,behavior:'smooth'})}else{btn.disabled=true;btn.title='这个分子没有合成或测试记录'}});
+  drawMol();
+}
+function drawMol(){
+  const el=$('molsvg');if(!el) return;
+  try{const d=new SmilesDrawer.SvgDrawer({width:380,height:285,bondThickness:1.2,fontSizeLarge:9,fontSizeSmall:6,padding:12});
+    SmilesDrawer.parse(el.dataset.smiles,t=>d.draw(t,el,'light',null),()=>{el.outerHTML='<p class="note">结构无法绘制</p>'})}
+  catch(e){el.outerHTML='<p class="note">结构绘制库没有加载</p>'}
+}
+
+function tracker(){
+  const rows=[];const vendors={};
+  for(const c of C){const o={},s=[];for(const [d,t,v] of c.ev){if(t==='o'){if(!o[v]||d<o[v])o[v]=d}else s.push(d)}
+    for(const [v,od] of Object.entries(o)){const sd=s.filter(x=>x>=od).sort()[0]||null;rows.push({c,v,od,sd})}}
+  const dates=[...new Set(rows.map(r=>r.od))].sort();
+  for(const r of rows) if(r.sd){(vendors[r.v]??=[]).push(Math.round((day(r.sd)-day(r.od))/864e5))}
+  const vs=Object.entries(vendors).map(([v,a])=>{a.sort((x,y)=>x-y);return {v,n:a.length,med:a[Math.floor(a.length/2)],p75:a[Math.floor(a.length*.75)]}}).sort((a,b)=>b.n-a.n);
+  const mx=Math.max(...vs.map(x=>x.p75));
+  $('v-tracker').innerHTML=`<div class="panel"><h2>我的化合物在哪？</h2>
+  <label for="asof" class="note">站在哪一天看（拖动回放项目历史）：<b id="asofl" class="res"></b></label>
+  <input id="asof" type="range" min="0" max="${dates.length-1}" value="${Math.floor(dates.length/2)}">
+  <div class="kpis" id="tk" style="grid-template-columns:repeat(4,minmax(0,1fr))"></div>
+  <h2 style="margin-top:8px">等得最久的化合物</h2><p class="note" style="margin:-4px 0 10px">合成中位周期约 30 天。超过 60 天还没到的，多半是合成失败或订单取消，但源数据里没人记录——这正是 PL 需要被提醒的。</p>
+  <div class="scroll"><table class="stack"><thead><tr><th>设计 ID</th><th>供应商</th><th>下单日期</th><th class="n">已等待天数</th></tr></thead><tbody id="stuck"></tbody></table></div></div>
+  <div class="panel"><h2>各供应商的合成周期（下单 → 到货）</h2>
+  ${vs.map(x=>`<div class="meter" style="margin:10px 0"><span style="width:6em">${esc(x.v)}</span><div class="bar" style="height:14px"><i style="width:${(x.med/mx*100).toFixed(1)}%;background:var(--band)"></i></div><span class="n" style="flex:0 0 auto;width:15em;color:var(--mute);font-size:14px;white-space:normal;text-align:right">中位 ${x.med} 天 · P75 ${x.p75} · n=${x.n}</span></div>`).join('')}</div>`;
+  const upd=()=>{const asof=dates[+$('asof').value];$('asofl').textContent=asof;const A=day(asof);
+    const v=rows.filter(r=>r.od<=asof).map(r=>({...r,got:r.sd&&r.sd<=asof,wait:Math.round((A-day(r.od))/864e5)}));
+    const w=v.filter(r=>!r.got);
+    $('tk').innerHTML=[["累计下单",v.length],["已到货",v.length-w.length],["在途（≤60 天）",w.filter(r=>r.wait<=60).length],["超 60 天未到",w.filter(r=>r.wait>60).length]].map(([l,n],j)=>`<div class="kpi"><b class="${j===3?'res':''}">${nf(n)}</b><span>${l}</span></div>`).join('');
+    $('stuck').innerHTML=w.sort((a,b)=>b.wait-a.wait).slice(0,25).map(r=>`<tr class="click" data-i="${r.c.i}"><td>${esc(r.c.ds[0]||r.c.al[0]?.[1])}</td><td>${esc(r.v)}</td><td>${r.od}</td><td class="n ${r.wait>60?'res':''}">${r.wait}</td></tr>`).join('')};
+  $('asof').addEventListener('input',upd);upd();
+}
+
+function quality(){
+  const M=D.meta,mx=Math.max(...M.issues.map(x=>x[2]));
+  const desc={'stereo mismatch':'标签对应的是一个立体异构体，实际到货的是另一个（或消旋体）','ID/structure conflict':'标签和结构指向两个不同的分子，需要人工核实','no design record':'下单或测试过，但没有设计记录，不知道当初为什么做','unresolved':'结构无法解析，也没有可用的 ID'};
+  $('v-quality').innerHTML=`<div class="panel"><h2>四个系统各说各话，整合后对上了多少</h2>
+  <p class="note" style="margin:-4px 0 12px">ID 格式不同、列名几十种、盐型、凯库勒式 SMILES、用 99 代表“无活性”……每条记录先按结构对齐，失败再按 ID。</p>
+  <div class="scroll"><table class="stack"><thead><tr><th>源系统</th><th class="n">按结构对齐</th><th class="n">按 ID 对齐</th><th class="n">无法对齐</th></tr></thead><tbody>
+  ${M.stats.map(r=>`<tr><td>${esc(r[0])}</td><td class="n">${nf(r[1])}</td><td class="n">${nf(r[2])}</td><td class="n">${nf(r[3])}</td></tr>`).join('')}</tbody></table></div>
+  <div class="kpi" style="margin-top:14px;max-width:360px"><b class="res">${nf(M.multi)}</b><span>个化合物在 4 个以上的名字下出现</span></div></div>
+  <div class="panel"><h2>发现的问题</h2>
+  ${M.issues.map(x=>`<div class="meter" style="margin:8px 0"><span style="width:13em;font-size:14px">${esc(x[0])} · ${esc(x[1])}</span><div class="bar" style="height:12px"><i style="width:${(x[2]/mx*100).toFixed(1)}%;background:var(--acc)"></i></div><span class="n" style="width:3em">${x[2]}</span></div>`).join('')}
+  <ul class="note">${Object.entries(desc).map(([k,v])=>`<li><b>${k}</b>：${v}</li>`).join('')}</ul>
+  <label for="iss" class="note">查看明细</label><select id="iss">${Object.keys(M.samples).map(k=>`<option>${esc(k)}</option>`).join('')}</select>
+  <div class="scroll" style="margin-top:10px"><table class="stack"><thead><tr><th>源系统</th><th>原始 ID</th><th>原始 SMILES</th><th>说明</th></tr></thead><tbody id="isst"></tbody></table></div></div>`;
+  const upd=()=>{$('isst').innerHTML=M.samples[$('iss').value].map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td><code>${esc(r[2])}</code></td><td>${esc(r[3])}</td></tr>`).join('')};
+  $('iss').onchange=upd;upd();
+}
+
+
+// ---------- Action layer: route a direction to the team that can act on it ----------
+const TEAM={'渗透性':'DMPK','代谢稳定性':'DMPK','推进 PK':'DMPK',
+  '选择性':'生物','安全窗':'生物','细胞毒':'生物','正交确认':'生物','细胞活性':'病毒学',
+  '分子量':'药化','配体效率':'药化','理化性质':'药化','弹头':'药化'};
+const TEAMS=['药化','生物','病毒学','DMPK'];
+const teamOf=ax=>TEAM[ax]||'药化';
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},
+          set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const todayStr=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+let TASKS=[],RESULTS=[];
+
+// Which measurement would close this task on its own. Axes with no entry are closed by hand —
+// Moonshot has no ADME system to report back from, and a chemistry redesign ends in new compounds.
+function closer(c,b,ax){
+  const cellOf=a=>(a.match(/^(?:AntiviralCellular|Cytotoxicity)_([A-Za-z0-9]+)/)||[])[1];
+  if(ax==='细胞活性') return {assay:'AntiviralCellular_Backfill_回传',ep:'EC50',lab:'抗病毒 EC50（µM）',ph:'0.5'};
+  if(ax==='细胞毒'||ax==='安全窗'){
+    let cell=b.siPair?b.siPair.L:null;
+    if(!cell){let bv=1e9;for(const [a,e,q,v] of c.m) if(a.startsWith('AntiviralCellular')&&v!=null&&q!=='>'&&v<bv){bv=v;cell=cellOf(a)}}
+    // no antiviral read-out yet: re-test the cell line the existing cytotoxicity came from
+    if(!cell){let wv=1e9;for(const [a,e,q,v] of c.m) if(e==='CC50'&&v!=null&&v<wv){wv=v;cell=cellOf(a)||cell}}
+    cell=cell||'Vero6';
+    return {assay:`Cytotoxicity_${cell}_回传`,ep:'CC50',lab:`${cell} 细胞 CC50（µM）`,ph:'40'};
+  }
+  if(ax==='选择性') return {assay:'Trypsin counter-screen',ep:'IC50',lab:'胰蛋白酶 IC50（µM）',ph:'50'};
+  if(ax==='正交确认') return {assay:'Mpro RapidFire MS',ep:'IC50',lab:'RapidFire IC50（µM）',ph:'0.05'};
+  return null;
+}
+function dispatch(cid,iss){
+  if(TASKS.some(t=>t.cid===cid&&t.ax===iss.ax&&t.status==='open')) return false;
+  const c=byId.get(cid),b=best.get(cid);
+  TASKS.push({id:`${Date.now()}-${Math.random().toString(36).slice(2,7)}`,cid,ax:iss.ax,team:teamOf(iss.ax),
+    why:iss.why,act:iss.act,cl:closer(c,b,iss.ax),date:todayStr(),status:'open'});
+  LS.set('tasks',TASKS);return true;
+}
+function applyResult(cid,cl,val){
+  const c=byId.get(cid);
+  c.m.push([cl.assay,cl.ep,'=',val,`${val}（回传）`,null,'团队回传']);
+  best.set(cid,computeBest(c));
+}
+// A returned number closes the task and re-runs the rules. If the problem survives the
+// new data, the task still closes — but it says so, and a fresh direction takes its place.
+function backfill(t,val){
+  applyResult(t.cid,t.cl,val);
+  RESULTS.push({cid:t.cid,cl:t.cl,v:val});LS.set('results',RESULTS);
+  t.status='done';t.done=todayStr();t.val=val;
+  const now=best.get(t.cid).issues.find(x=>x.ax===t.ax);
+  t.still=!!now;t.nowWhy=now?now.why:null;
+  LS.set('tasks',TASKS);
+}
+function completeManual(t,note){t.status='done';t.done=todayStr();t.note=note||'已完成';LS.set('tasks',TASKS)}
+function refresh(){for(const k in built) delete built[k];route()}
+
+function tasksView(){
+  const open=TASKS.filter(t=>t.status==='open'),done=TASKS.filter(t=>t.status==='done');
+  if(!TASKS.length){
+    $('v-tasks').innerHTML=`<div class="panel"><h2>任务队列</h2>
+      <p>还没有派发任何任务。到<a href="#overview">项目总览</a>的「需要重点优化的化合物」，点某一行的<b>派发</b>按钮，或者用那里的批量派发。</p>
+      <p class="note">任务不用手敲：系统已经算出每个化合物最卡的那一项，每条方向按下面的规则落到对应团队。<br>
+      ${TEAMS.map(t=>`<b>${t}</b>：${Object.keys(TEAM).filter(k=>TEAM[k]===t).join('、')}`).join('<br>')}</p></div>`;
+    return;
+  }
+  const card=t=>{const c=byId.get(t.cid),name=c.ds[0]||c.al[0]?.[1];
+    if(t.status==='done') return `<div class="task closed"><div class="hd"><span class="cid" data-i="${t.cid}">${esc(name)}</span><span class="ax">${esc(t.ax)}</span><span class="note">${t.date} 派发 · ${t.done} 完成</span></div>
+      <div class="why">${t.val!=null?`回传 ${esc(t.cl.lab)} = <b>${g3(t.val)}</b>　${t.still?`<b>问题仍在</b>：${t.nowWhy}`:'<b>问题解决</b>，该项已不再触发'}`:esc(t.note)}</div></div>`;
+    return `<div class="task"><div class="hd"><span class="cid" data-i="${t.cid}">${esc(name)}</span><span class="ax">${esc(t.ax)}</span><span class="note">${t.date} 派发</span></div>
+      <div class="why">${t.why}</div><div class="act">${esc(t.act)}</div>
+      ${t.cl?`<div class="row"><label class="note" for="i${t.id}">${esc(t.cl.lab)}</label>
+        <input id="i${t.id}" type="number" step="any" min="0" placeholder="${t.cl.ph}" data-t="${t.id}">
+        <button class="go bf" data-t="${t.id}">回传结果</button></div>
+        <p class="note" style="margin:6px 0 0">数据一回来任务自动关闭，规则重跑，优化方向跟着更新。</p>`
+      :`<div class="row"><input type="text" placeholder="写一句结论，例如：已设计 6 个低 cLogP 类似物" data-t="${t.id}">
+        <button class="go alt mc" data-t="${t.id}">标记完成</button></div>
+        <p class="note" style="margin:6px 0 0">这类任务没有对应的自动读出（Moonshot 没有 ADME 系统），接入公司系统后同样可以自动关闭。</p>`}</div>`};
+  $('v-tasks').innerHTML=`
+  <div class="kpis" style="grid-template-columns:repeat(4,minmax(0,1fr))">
+    ${TEAMS.map(tm=>`<div class="kpi"><b>${open.filter(t=>t.team===tm).length}</b><span>${tm} 待办</span></div>`).join('')}</div>
+  ${TEAMS.filter(tm=>TASKS.some(t=>t.team===tm)).map(tm=>{const o=open.filter(t=>t.team===tm);
+    return `<div class="panel"><div class="teamhd"><h2>${tm}</h2><span class="cnt ${o.length?'':'zero'}">${o.length} 待办</span></div>
+      ${o.length?o.map(card).join(''):'<p class="note">没有待办。</p>'}</div>`}).join('')}
+  ${done.length?`<div class="panel"><h2>已完成 ${done.length}</h2>${done.map(card).join('')}
+    <p class="note">完成的定义是「数据回来了」，不是「有人点了完成」——这是跟通用任务系统最大的区别。</p>
+    <div class="row"><button class="go alt" id="clr">清空全部任务</button></div></div>`:''}`;
+  $('v-tasks').querySelectorAll('.bf').forEach(btn=>btn.onclick=()=>{
+    const t=TASKS.find(x=>x.id===btn.dataset.t),el=$('i'+t.id),v=parseFloat(el.value);
+    if(!(v>0)){el.focus();el.style.borderColor='var(--acc)';return}
+    backfill(t,v);refresh()});
+  $('v-tasks').querySelectorAll('.mc').forEach(btn=>btn.onclick=()=>{
+    const t=TASKS.find(x=>x.id===btn.dataset.t);
+    completeManual(t,$('v-tasks').querySelector(`input[data-t="${t.id}"]`).value.trim());refresh()});
+  const clr=$('clr');if(clr) clr.onclick=()=>{TASKS=[];RESULTS=[];LS.set('tasks',[]);LS.set('results',[]);location.reload()};
+  $('v-tasks').querySelectorAll('.cid').forEach(el=>el.onclick=()=>openCompound(+el.dataset.i));
+}
+
+const views={overview,progress,tasks:tasksView,compound:compoundView,tracker,quality};const built={};
+function route(){
+  const v=(location.hash.slice(1) in views)?location.hash.slice(1):'overview';
+  document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v));
+  for(const k in views) $('v-'+k).classList.toggle('hide',k!==v);
+  if(!built[v]){views[v]();built[v]=1}
+  if(v==='overview') $('headline').style.display='';
+}
+document.addEventListener('click',e=>{if(e.target.closest('button')) return;const tr=e.target.closest('tr.click');if(!tr) return;
+  const i=+tr.dataset.i;try{sessionStorage.setItem('cq',byId.get(i).ds[0]||byId.get(i).al[0]?.[1])}catch(_){}
+  if(built.compound) showCompound(i);location.hash='compound';scrollTo({top:0})});
+
+(async()=>{
+  try{
+    const r=await fetch('data.json');const reader=r.body.getReader();const parts=[];let got=0;
+    for(;;){const {done,value}=await reader.read();if(done)break;parts.push(value);got+=value.length;$('load').textContent=`正在载入数据… ${(got/1048576).toFixed(1)} MB`}
+    D=JSON.parse(await new Blob(parts).text());
+  }catch(e){$('load').textContent='数据载入失败，请刷新重试。';return}
+  C=D.c;byId=new Map(C.map(c=>[c.i,c]));alias=new Map();best=new Map();
+  TASKS=LS.get('tasks',[]);RESULTS=LS.get('results',[]);
+  for(const r of RESULTS){const c=byId.get(r.cid);if(c) c.m.push([r.cl.assay,r.cl.ep,'=',r.v,`${r.v}（回传）`,null,'团队回传'])}
+  const IDRANK={design_id:5,old_design_id:4,cdd_name:3,vendor_catalog:2,shipment_label:1,order_label:0};
+  const rank=new Map();
+  for(const c of C){best.set(c.i,computeBest(c));
+    for(const a of c.al){const pr=IDRANK[a[0]]??0;
+      for(const k of [a[1],a[1].toUpperCase()]) if(!alias.has(k)||pr>rank.get(k)){alias.set(k,c.i);rank.set(k,pr)}}}
+  $('load').remove();window.addEventListener('hashchange',route);route();
+})();
+}
+</script>
+</body>
+</html>
