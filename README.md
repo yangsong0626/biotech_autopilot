@@ -1,6 +1,8 @@
-# Biotech Ontology Demo — "Palantir for biotech", project-lead view
+# Biotech Autopilot — one data layer across a drug discovery program
 
-Takes one real drug discovery program's data, splits it into four separate "enterprise systems", then pulls them back together into a single ontology. On top of that sits a cockpit for a project lead: where the program stands, which compounds need work, what to do about each one, and who to send it to.
+Drug discovery data sits in separate systems that don't agree with each other: the registry, the CRO's spreadsheets, the assay database, the ELN. A project lead who wants a straight answer about one compound has to ask four people.
+
+This demo takes one real program's data, splits it into four separate "enterprise systems", then pulls it back together into a single ontology — one object per compound, every name it goes by, every measurement, every decision. On top of that sits a cockpit for a project lead: where the program stands, which compounds need work, what to do about each one, and who to send it to.
 
 Data: [COVID Moonshot](https://github.com/postera-ai/COVID_moonshot_submissions), an open-science SARS-CoV-2 Mpro inhibitor program (MIT license). Its data is messy in the same ways a company's internal data is, so nothing had to be faked.
 
