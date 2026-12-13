@@ -294,7 +294,9 @@ function timeAxis(x0,x1,W,pl,pr){const xs=d=>pl+(W-pl-pr)*(d-x0)/(x1-x0);const t
 function scatter(box,pts,o){
   const s=box.querySelector('svg');
   const draw=()=>{const W=s.clientWidth,H=s.clientHeight;if(W<60||H<80) return;
-    const pl=44,pr=W<520?12:120,pt=14,pb=30;
+    // right margin wide enough for the longest series label (12px text ≈ 6.8px per character)
+    const lab=Math.max(String(o.thrLab||'').length,...pts.filter(p=>SCOL[p.s]).map(p=>p.s.replace('-like','').length));
+    const pl=44,pr=W<520?12:Math.max(120,Math.ceil(lab*6.8)+14),pt=14,pb=30;
     const x0=Math.min(...pts.map(p=>p.x)),x1=Math.max(...pts.map(p=>p.x));
     const ys=pts.map(p=>p.y),y0=Math.floor(Math.min(...ys,o.thr??99)),y1=Math.ceil(Math.max(...ys,o.thr??-99));
     const {xs,ticks}=timeAxis(x0,x1,W,pl,pr);const yv=v=>pt+(H-pt-pb)*(1-(v-y0)/(y1-y0));
