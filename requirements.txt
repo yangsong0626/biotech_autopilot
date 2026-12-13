@@ -1,4 +1,4 @@
 rdkit
 pandas
 openpyxl
-streamlit
+streamlit>=1.50  # width="stretch" replaces the removed use_container_width
