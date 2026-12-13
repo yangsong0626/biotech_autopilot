@@ -67,6 +67,8 @@ streamlit run app/app.py          # or the Streamlit version
 
 `web/data.json` is committed so the static cockpit runs without the pipeline; regenerate it with `python web/export_web.py`.
 
+Tests for identity resolution and value parsing: `python -m unittest discover tests`.
+
 ## Known limits
 
 - **No measured ADME.** Moonshot's public data has none — the solubility columns are empty, and the manuscript repo has no DMPK either. The ADME panel uses computed properties and says so; swap in real solubility / microsomal stability / permeability once a company ADME system is connected.

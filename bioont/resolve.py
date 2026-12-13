@@ -67,7 +67,11 @@ def parse_value(raw, inactive_ceiling=None):
         m = _QUAL.match(str(raw))
         if not m:
             return "n.c.", None  # not calculable / free text
-        q, v = (m.group(1) or "="), float(m.group(2))
+        try:
+            v = float(m.group(2))
+        except ValueError:      # '-', '.', 'e' match the character class but are not numbers
+            return "n.c.", None
+        q = m.group(1) or "="
     if inactive_ceiling is not None and q == "=" and v >= inactive_ceiling:
         q = ">"
     return q, v
